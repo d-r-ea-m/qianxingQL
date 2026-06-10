@@ -1,0 +1,75 @@
+2026-06-09T17:47:38.143+0800	INFO	rlogger@v1.0.0-alpha/global.go:59	Random Generator	{"Seed": 1780998458143114065}
+2026-06-09T17:47:38.143+0800	INFO	rlogger@v1.0.0-alpha/global.go:59	CreateSimCtrl	{"spec": "save_log:true record_id:\"623221326810710040\" scenario_id:\"621456402073781237\" scenario_version:\"2\" max_step:3000 judgements:\"collision\" ctrl_type:CoSim", "simId": "03a9cb0c-f7d2-45de-8375-5840b5c1dea8"}
+2026-06-09T17:47:38.143+0800	INFO	rlogger@v1.0.0-alpha/global.go:59	GlobalSwitch:	{"GlobalSwitch": "&{EnableRemoveCollisionVehicle:false EnableProfile:false EnableDebugMode:false EnableInScopeRuning:false ScopeDistance:250 EnableDeadVehicleSpawn:false DeadVehicleMaxNum:50 DeadVehicleBlacklistSegments:[] DeadVehicleBlacklistLinks:[]}"}
+2026-06-09T17:47:56.989+0800	INFO	rlogger@v1.0.0-alpha/global.go:59	End state of simulator	{"testVehicle": "map[测试车辆1:id:\"测试车辆1\" type:\"vehicle\" base_info:{length:4.98 width:1.86 height:1.44 weight:1497 max_dec:7.9 max_acc:5.8 max_speed:51.666666666666664} moving_info:{u:13.806192359549115 lon_acc:0.9956598572780295 v:-2.5703889643457603e-06 lat_acc:6.589605625077699e-05 w:-9.828768721021203e-08} position:{point:{x:88.55630841172741 y:28.108462156758293} phi:0.01692431392815755 position_type:Lane segment_id:\"d048_d3be_5cbc_8684\" link_id:\"c743_3921_dfdb_af87\" lane_id:\"d59b_d302_b5d6_ba6e\" dis_to_lane_end:5.732679742996339 st_point:{s:248.56256025700367 t:-0.0006304321055781841}}]"}
+2026-06-09T17:47:56.989+0800	INFO	rlogger@v1.0.0-alpha/global.go:59	Final timestamp	{"timestamp": 270}
+2026-06-09T17:47:56.989+0800	ERROR	rlogger@v1.0.0-alpha/global.go:71	SetFirstAlarmFlag Id not found	{"id: ": "测试车辆1"}
+git.risenlighten.com/common/rlogger.Error
+	git.risenlighten.com/common/rlogger@v1.0.0-alpha/global.go:71
+git.risenlighten.com/lasvsim/simulation/pkg/simulatorv3.(*Simulator).SetFirstAlarmFlag
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/pkg/simulatorv3/simulator.go:751
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*AebsPlugin).BeforeStep
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:1094
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimCtrlV2Impl).step
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:461
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimCtrlV2Impl).run
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:439
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimCtrlV2Impl).Run
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:298
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimFactory).StartCtrl.func1
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_factory.go:189
+git.risenlighten.com/common/toolkit/runtime/safego.Go.func1
+	git.risenlighten.com/common/toolkit@v1.0.11/runtime/safego/go.go:45
+2026-06-09T17:47:56.989+0800	ERROR	rlogger@v1.0.0-alpha/global.go:71	SetSecondAlarmFlag Id not found	{"id: ": "测试车辆1"}
+git.risenlighten.com/common/rlogger.Error
+	git.risenlighten.com/common/rlogger@v1.0.0-alpha/global.go:71
+git.risenlighten.com/lasvsim/simulation/pkg/simulatorv3.(*Simulator).SetSecondAlarmFlag
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/pkg/simulatorv3/simulator.go:760
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*AebsPlugin).BeforeStep
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:1099
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimCtrlV2Impl).step
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:461
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimCtrlV2Impl).run
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:439
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimCtrlV2Impl).Run
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:298
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimFactory).StartCtrl.func1
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_factory.go:189
+git.risenlighten.com/common/toolkit/runtime/safego.Go.func1
+	git.risenlighten.com/common/toolkit@v1.0.11/runtime/safego/go.go:45
+2026-06-09T17:47:56.989+0800	ERROR	rlogger@v1.0.0-alpha/global.go:71	SetEmergencyBrakeFlag Id not found	{"id: ": "测试车辆1"}
+git.risenlighten.com/common/rlogger.Error
+	git.risenlighten.com/common/rlogger@v1.0.0-alpha/global.go:71
+git.risenlighten.com/lasvsim/simulation/pkg/simulatorv3.(*Simulator).SetEmergencyBrakeFlag
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/pkg/simulatorv3/simulator.go:742
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*AebsPlugin).BeforeStep
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:1104
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimCtrlV2Impl).step
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:461
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimCtrlV2Impl).run
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:439
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimCtrlV2Impl).Run
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_ctrl_v2.go:298
+git.risenlighten.com/lasvsim/simulation/internal/biz.(*SimFactory).StartCtrl.func1
+	git.risenlighten.com/lasvsim/simulation@v1.999.999/internal/biz/sim_factory.go:189
+git.risenlighten.com/common/toolkit/runtime/safego.Go.func1
+	git.risenlighten.com/common/toolkit@v1.0.11/runtime/safego/go.go:45
+2026-06-09T17:47:57.033+0800	INFO	rlogger@v1.0.0-alpha/global.go:59	End state of simulator	{"testVehicle": "map[测试车辆1:id:\"测试车辆1\" type:\"vehicle\" base_info:{length:4.98 width:1.86 height:1.44 weight:1497 max_dec:7.9 max_acc:5.8 max_speed:51.666666666666664} moving_info:{u:13.905758345276919 lon_acc:-7.9 v:-1.4555849564169059e-08 w:-0.0004358021359512215} position:{point:{x:89.94170805092696 y:28.131879436082947} phi:0.01688073371456243 position_type:Lane segment_id:\"d048_d3be_5cbc_8684\" link_id:\"c743_3921_dfdb_af87\" lane_id:\"d59b_d302_b5d6_ba6e\" dis_to_lane_end:4.34708221942563 st_point:{s:249.94815778057438 t:-0.0004517145992639521}}]"}
+2026-06-09T17:47:57.034+0800	INFO	rlogger@v1.0.0-alpha/global.go:59	Final timestamp	{"timestamp": 271}
+2026-06-09T17:47:57.034+0800	INFO	rlogger@v1.0.0-alpha/global.go:59	final evaluate vehicle total sim time	{"totalSimTime": 27100}
+2026-06-09T17:47:57.736+0800	INFO	rlogger@v1.0.0-alpha/global.go:59	simulation complete	{"isPassed": true, "simId": "03a9cb0c-f7d2-45de-8375-5840b5c1dea8", "progress": 100}
+2026-06-09T17:48:36.959+0800	FATAL	rlogger@v1.0.0-alpha/global.go:98	start server failed	{"error": "listen tcp :8290: bind: address already in use"}
+git.risenlighten.com/common/rlogger.Fatal
+	git.risenlighten.com/common/rlogger@v1.0.0-alpha/global.go:98
+git.risenlighten.com/lasvsim/simulation/cmd/opensim/runsim.run
+	git.risenlighten.com/lasvsim/simulation/cmd/opensim/runsim/sim.go:126
+github.com/spf13/cobra.(*Command).execute
+	github.com/spf13/cobra@v1.8.1/command.go:989
+github.com/spf13/cobra.(*Command).ExecuteC
+	github.com/spf13/cobra@v1.8.1/command.go:1117
+github.com/spf13/cobra.(*Command).Execute
+	github.com/spf13/cobra@v1.8.1/command.go:1041
+main.main
+	git.risenlighten.com/lasvsim/simulation/cmd/opensim/main.go:31
+runtime.main
+	runtime/proc.go:283
