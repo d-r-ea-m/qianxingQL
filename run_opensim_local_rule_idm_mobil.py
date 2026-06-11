@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from boundary_recovery import apply_boundary_recovery
 from lasvsim_openapi.client import Client
 from lasvsim_openapi.http_client import HttpConfig
 from lasvsim_openapi.simulator_model import Point
@@ -24,8 +25,8 @@ ENDPOINT = os.getenv("QX_OPENSIM_ENDPOINT", "http://localhost:8290")
 # https://qianxing-api.risenlighten.com
 # http://localhost:8290
 TOKEN = os.getenv("QX_TOKEN", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjQ1MCwib2lkIjowLCJuYW1lIjoieWlubmFuMDQxOCIsImlkZW50aXR5Ijoibm9ybWFsIiwicGVybWlzc2lvbnMiOltdLCJpc3MiOiJ1c2VyIiwic3ViIjoiTGFzVlNpbSIsImV4cCI6MTc4MjM4MDQ0MiwibmJmIjoxNzc5Nzg4NDQyLCJpYXQiOjE3Nzk3ODg0NDIsImp0aSI6IjQ1MCJ9.Un1BD2DOgAWZZx1M23gj9cVq1AlbVvRnhld1YjJYk4E")
-TASK_ID = int(os.getenv("QX_TASK_ID", "15653"))
-RECORD_ID = int(os.getenv("QX_RECORD_ID", "77387"))
+TASK_ID = int(os.getenv("QX_TASK_ID", "15762"))
+RECORD_ID = int(os.getenv("QX_RECORD_ID", "96898"))
 MAX_EPISODE_STEPS = int(os.getenv("QX_RULE_MAX_STEPS", "1000"))
 EPISODES = int(os.getenv("QX_RULE_EPISODES", "1"))
 STEP_SLEEP = float(os.getenv("QX_RULE_STEP_SLEEP", "0.0"))
@@ -733,27 +734,16 @@ class OpenSimPureRuleEnv:
         return self.lane_change_state.completion_count >= 2
 
     def _apply_boundary_recovery(self, ste_wheel, lon_acc, info):
-        left_boundary = info["left_boundary"]
-        right_boundary = info["right_boundary"]
-        lane_offset = info["lane_offset"]
-        recovery_mag = 0.0
-        if left_boundary < BOUNDARY_RECOVERY_HARD:
-            recovery_mag = max(recovery_mag, 1.5)
-            ste_wheel = min(ste_wheel, -recovery_mag)
-            lon_acc = min(lon_acc, self.rule_config.emergency_dec_action)
-        elif left_boundary < BOUNDARY_RECOVERY_SOFT:
-            recovery_mag = max(recovery_mag, 1.0 + 0.3 * max(lane_offset, 0.0))
-            ste_wheel = min(ste_wheel, -recovery_mag)
-            lon_acc = min(lon_acc, -1.5)
-        if right_boundary < BOUNDARY_RECOVERY_HARD:
-            recovery_mag = max(recovery_mag, 1.5)
-            ste_wheel = max(ste_wheel, recovery_mag)
-            lon_acc = min(lon_acc, self.rule_config.emergency_dec_action)
-        elif right_boundary < BOUNDARY_RECOVERY_SOFT:
-            recovery_mag = max(recovery_mag, 1.0 + 0.3 * max(-lane_offset, 0.0))
-            ste_wheel = max(ste_wheel, recovery_mag)
-            lon_acc = min(lon_acc, -1.5)
-        return ste_wheel, lon_acc
+        return apply_boundary_recovery(
+            ste_wheel=ste_wheel,
+            lon_acc=lon_acc,
+            lane_offset=info["lane_offset"],
+            left_boundary=info["left_boundary"],
+            right_boundary=info["right_boundary"],
+            soft_limit=BOUNDARY_RECOVERY_SOFT,
+            hard_limit=BOUNDARY_RECOVERY_HARD,
+            emergency_dec_action=self.rule_config.emergency_dec_action,
+        )
 
     def _calc_forward_distance_from_start(self, s, x, y):
         if self.start_s is None:

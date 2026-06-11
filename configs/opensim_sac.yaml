@@ -1,0 +1,68 @@
+seed: 42
+endpoint: http://localhost:8290
+token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjQ1MCwib2lkIjowLCJuYW1lIjoieWlubmFuMDQxOCIsImlkZW50aXR5Ijoibm9ybWFsIiwicGVybWlzc2lvbnMiOltdLCJpc3MiOiJ1c2VyIiwic3ViIjoiTGFzVlNpbSIsImV4cCI6MTc4MjM4MDQ0MiwibmJmIjoxNzc5Nzg4NDQyLCJpYXQiOjE3Nzk3ODg0NDIsImp0aSI6IjQ1MCJ9.Un1BD2DOgAWZZx1M23gj9cVq1AlbVvRnhld1YjJYk4E"
+num_envs: 16
+total_timesteps: 200000
+max_episode_steps: 500
+use_safety_shield: true
+validate_endpoint_on_init: false
+use_prepared_record_broker: true
+prepared_record_queue_size_per_endpoint: 64
+prepared_record_timeout_seconds: 600.0
+create_simulator_retries: 12
+create_simulator_backoff_seconds: 1.0
+create_simulator_backoff_scale: 1.6
+serialize_simulator_create: true
+simulator_create_parallelism: 1
+simulator_create_lock_path: /tmp/qx_opensim_create.lock
+create_simulator_min_interval_seconds: 2.5
+reset_stagger_seconds: 0.30
+reset_max_attempts: 0
+reset_retry_delay_seconds: 5.0
+action_adapter:
+  residual_steer_scale: 0.30
+  lane_change_steer_scale: 0.55
+  steer_deadzone: 0.04
+  steer_rate_limit: 0.18
+  acc_rate_limit: 0.75
+  steer_filter_alpha: 0.55
+  acc_filter_alpha: 0.40
+learning_rate: 0.0003
+buffer_size: 200000
+learning_starts: 5000
+batch_size: 256
+tau: 0.005
+gamma: 0.99
+train_freq: [1, step]
+gradient_steps: 1
+net_arch: [256, 256]
+checkpoint_freq: 10000
+eval_freq: 10000
+log_dir: logs/sac
+model_dir: data/models/sac
+tensorboard_log: logs/tensorboard
+bc_init:
+  enabled: false
+  checkpoint: data/models/bc_policy.pt
+reward:
+  progress_weight: 2.0
+  speed_weight: 0.4
+  lane_weight: 0.22
+  heading_weight: 0.16
+  control_weight: 0.03
+  smooth_weight: 0.12
+  lat_speed_weight: 0.06
+  yaw_rate_weight: 0.10
+  safety_weight: 0.35
+  blocked_bonus_weight: 0.0
+  blocked_release_bonus: 0.8
+  collision_penalty: -20.0
+  offroad_penalty: -15.0
+  stuck_penalty: -8.0
+  blocked_front_gap: 18.0
+  blocked_front_ttc: 2.5
+  safe_front_gap: 10.0
+  safe_front_ttc: 1.5
+  safe_boundary: 0.8
+  target_speed: 16.0
+  max_speed: 20.0

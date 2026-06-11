@@ -1,6 +1,7 @@
 import math
 from typing import Dict, Optional
 
+from obstacle_lane_classifier import classify_obstacle_lane_relation
 from rule_config import DrivingConfig
 from rule_policy import NeighborVehicle
 from rule_utils import clip, safe_float, to_plain
@@ -50,51 +51,6 @@ def parse_obstacles(perception_res, ego_x, ego_y, ego_heading, ego_speed, config
         dx = math.cos(ego_heading) * dist - math.sin(ego_heading) * lateral
         dy = math.sin(ego_heading) * dist + math.cos(ego_heading) * lateral
         return ego_x + dx, ego_y + dy
-
-    def reference_distance(x, y, points):
-        if not points or len(points) < 2:
-            return None
-        best = None
-        for idx in range(len(points) - 1):
-            x1, y1 = points[idx]
-            x2, y2 = points[idx + 1]
-            vx = x2 - x1
-            vy = y2 - y1
-            seg_len2 = vx * vx + vy * vy
-            if seg_len2 < 1e-6:
-                continue
-            wx = x - x1
-            wy = y - y1
-            t = clip((wx * vx + wy * vy) / seg_len2, 0.0, 1.0)
-            px = x1 + t * vx
-            py = y1 + t * vy
-            dist = math.hypot(x - px, y - py)
-            if best is None or dist < best:
-                best = dist
-        return best
-
-    def classify_lane_relation(ob):
-        wx = ob.get("world_x")
-        wy = ob.get("world_y")
-        if lane_reference_points and wx is not None and wy is not None:
-            candidates = []
-            for relation in ["current", "left", "right"]:
-                points = lane_reference_points.get(relation)
-                distance = reference_distance(wx, wy, points)
-                if distance is not None:
-                    candidates.append((distance, relation))
-            if candidates:
-                candidates.sort(key=lambda item: item[0])
-                match_threshold = max(config.obstacle_lane_threshold, 0.85 * config.lane_width)
-                best_distance, best_relation = candidates[0]
-                if best_distance <= match_threshold:
-                    return best_relation
-        lat = ob["lateral"]
-        if abs(lat) < config.obstacle_lane_threshold:
-            return "current"
-        if lat >= config.obstacle_lane_threshold:
-            return "left"
-        return "right"
 
     def parse_velocity(obj, velocity):
         scalar_speed = first_number(obj, ["speed"])
@@ -279,7 +235,14 @@ def parse_obstacles(perception_res, ego_x, ego_y, ego_heading, ego_speed, config
         else:
             ttc = default_ttc
 
-        lane_relation = classify_lane_relation(ob)
+        lane_relation = classify_obstacle_lane_relation(
+            ob,
+            lane_reference_points=lane_reference_points,
+            lane_width=config.lane_width,
+            lane_threshold=config.obstacle_lane_threshold,
+        )
+        if lane_relation is None:
+            continue
         if lane_relation == "current":
             lane_key = "current_front" if dist > 0 else None
         elif lane_relation == "left":

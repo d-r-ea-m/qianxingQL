@@ -1,0 +1,16 @@
+endpoints:
+  - http://localhost:8290
+scenes:
+  - task_id: 15658
+    record_id: 80605
+    name: task15658_record80605
+  - task_id: 15656
+    record_id: 80599
+    name: task15656_record80599
+  - task_id: 15631
+    record_id: 77440
+    name: task15631_record77440
+  - task_id: 15653
+    record_id: 77387
+    name: task15653_record77387
+

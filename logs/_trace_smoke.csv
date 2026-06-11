@@ -1,0 +1,6 @@
+step,x,y,speed,lane_offset,heading_error,front_gap,front_ttc,left_boundary,right_boundary,reward_total,progress_reward,speed_reward,blocked_bonus,lane_penalty,heading_penalty,control_penalty,smooth_penalty,safety_penalty,terminal_reward,raw_steer_action,raw_acc_action,executed_steer_action,executed_acc_action,shield_triggered,collision,offroad,done_reason
+0,0.0,0.0,8,0.0,0.0,20,5.0,2.0,2.0,1.0,1.2,0.3,0.0,0.1,0.05,0.01,0.02,0.03,0.0,0.1,0.2,0.1,0.2,False,False,False,
+1,1.0,0.2,9,0.1,0.01,19,4.5,2.0,2.0,1.1,1.2,0.3,0.0,0.1,0.05,0.01,0.02,0.03,0.0,0.1,0.2,0.1,0.2,False,False,False,
+2,2.0,0.4,10,0.2,0.02,18,4.0,2.0,2.0,1.2,1.2,0.3,0.0,0.1,0.05,0.01,0.02,0.03,0.0,0.1,0.2,0.1,0.2,True,False,False,
+3,3.0,0.6000000000000001,11,0.30000000000000004,0.03,17,3.5,2.0,2.0,1.3,1.2,0.3,0.0,0.1,0.05,0.01,0.02,0.03,0.0,0.1,0.2,0.1,0.2,False,False,False,
+4,4.0,0.8,12,0.4,0.04,16,3.0,2.0,2.0,1.4,1.2,0.3,0.0,0.1,0.05,0.01,0.02,0.03,0.0,0.1,0.2,0.1,0.2,False,False,False,
