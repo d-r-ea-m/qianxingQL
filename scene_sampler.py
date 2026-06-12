@@ -9,15 +9,14 @@ from typing import Any
 @dataclass(frozen=True)
 class ScenarioSpec:
     task_id: int
-    record_id: int
     name: str | None = None
 
 
 DEFAULT_SCENARIOS: list[ScenarioSpec] = [
-    ScenarioSpec(task_id=15658, record_id=80605, name="task15658_record80605"),
-    ScenarioSpec(task_id=15656, record_id=80599, name="task15656_record80599"),
-    ScenarioSpec(task_id=15631, record_id=77440, name="task15631_record77440"),
-    ScenarioSpec(task_id=15653, record_id=77387, name="task15653_record77387"),
+    ScenarioSpec(task_id=15658, name="task15658"),
+    ScenarioSpec(task_id=15656, name="task15656"),
+    ScenarioSpec(task_id=15631, name="task15631"),
+    ScenarioSpec(task_id=15653, name="task15653"),
 ]
 
 
@@ -48,7 +47,6 @@ def parse_scenarios(items: list[dict[str, Any]] | None) -> list[ScenarioSpec]:
         scenarios.append(
             ScenarioSpec(
                 task_id=int(item["task_id"]),
-                record_id=int(item["record_id"]),
                 name=item.get("name"),
             )
         )
@@ -77,6 +75,10 @@ def load_endpoints(path: str | Path) -> list[str]:
     return normalized
 
 
+def scenario_label(scenario: ScenarioSpec) -> str:
+    return scenario.name or f"task{scenario.task_id}"
+
+
 class ScenarioSampler:
     def __init__(self, scenarios: list[ScenarioSpec], seed: int | None = None):
         if not scenarios:
@@ -86,4 +88,3 @@ class ScenarioSampler:
 
     def sample(self) -> ScenarioSpec:
         return self.rng.choice(self.scenarios)
-

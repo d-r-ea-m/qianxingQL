@@ -10,7 +10,7 @@ from demo_dataset import save_transitions
 from observation_builder import build_continuous_observation
 from reward import RewardCalculator, RewardConfig
 from run_opensim_local_rule_idm_mobil import ENDPOINT, MAX_EPISODE_STEPS, OpenSimPureRuleEnv, TOKEN, check_opensim_endpoint
-from scene_sampler import DEFAULT_SCENARIOS, load_scene_config, parse_scenarios
+from scene_sampler import DEFAULT_SCENARIOS, load_scene_config, parse_scenarios, scenario_label
 
 
 def parse_args() -> argparse.Namespace:
@@ -50,7 +50,6 @@ def main() -> None:
     reward_list: list[float] = []
     done_list: list[bool] = []
     task_id_list: list[int] = []
-    record_id_list: list[int] = []
     episode_id_list: list[int] = []
     step_id_list: list[int] = []
 
@@ -62,7 +61,6 @@ def main() -> None:
                 endpoint=args.endpoint,
                 token=args.token,
                 task_id=scenario.task_id,
-                record_id=scenario.record_id,
                 max_episode_steps=args.max_steps,
             )
             try:
@@ -100,7 +98,6 @@ def main() -> None:
                     reward_list.append(float(reward))
                     done_list.append(bool(done))
                     task_id_list.append(int(scenario.task_id))
-                    record_id_list.append(int(scenario.record_id))
                     episode_id_list.append(int(episode_counter))
                     step_id_list.append(int(step_idx))
                     prev_info = info
@@ -111,7 +108,7 @@ def main() -> None:
                 env.close()
 
             print(
-                f"[demo] scenario={scenario.name or f'{scenario.task_id}_{scenario.record_id}'} "
+                f"[demo] scenario={scenario_label(scenario)} "
                 f"episode={local_episode + 1}/{args.episodes_per_scene}"
             )
 
@@ -122,14 +119,10 @@ def main() -> None:
         "next_obs": np.asarray(next_obs_list, dtype=np.float32),
         "done": np.asarray(done_list, dtype=np.bool_),
         "task_id": np.asarray(task_id_list, dtype=np.int32),
-        "record_id": np.asarray(record_id_list, dtype=np.int32),
         "episode_id": np.asarray(episode_id_list, dtype=np.int32),
         "step_id": np.asarray(step_id_list, dtype=np.int32),
         "scenario_names": np.asarray(
-            [
-                (scenario.name or f"{scenario.task_id}_{scenario.record_id}")
-                for scenario in scenarios
-            ],
+            [scenario_label(scenario) for scenario in scenarios],
             dtype="<U64",
         ),
     }

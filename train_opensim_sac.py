@@ -12,7 +12,9 @@ from opensim_continuous_env import ContinuousEnvConfig, OpenSimContinuousEnv
 from reward import RewardConfig
 from scene_sampler import ScenarioSampler
 from run_opensim_local_rule_idm_mobil import ENDPOINT, TOKEN, check_opensim_endpoint
-from scene_sampler import DEFAULT_SCENARIOS, load_endpoints, load_scene_config, parse_scenarios
+from scene_sampler import DEFAULT_SCENARIOS, load_endpoints, load_scene_config, parse_scenarios, scenario_label
+from task_record_resolver import resolve_task_record_id
+from vec_reward_monitor import VecRewardMonitor
 
 
 def _require_training_deps():
@@ -45,7 +47,25 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--learning-starts", type=int, default=None, help="覆盖配置文件中的 learning_starts")
     parser.add_argument("--checkpoint-freq", type=int, default=None, help="覆盖配置文件中的 checkpoint_freq")
     parser.add_argument("--eval-freq", type=int, default=None, help="覆盖配置文件中的 eval_freq")
+    parser.add_argument("--resume", default=None, help="从已有 SAC checkpoint 继续训练")
     return parser.parse_args()
+
+
+REWARD_COMPONENT_KEYS = (
+    "reward_total",
+    "progress_reward",
+    "speed_reward",
+    "center_reward",
+    "heading_reward",
+    "blocked_bonus",
+    "lane_penalty",
+    "heading_penalty",
+    "control_penalty",
+    "smooth_penalty",
+    "stability_penalty",
+    "safety_penalty",
+    "terminal_reward",
+)
 
 
 def load_yaml_config(path: str) -> dict[str, Any]:
@@ -188,10 +208,10 @@ class PreparedRecordBroker:
 
     def _make_prepared_record(self) -> dict[str, Any]:
         scenario = self.sampler.sample()
-        new_record = self.cli.process_task.copy_record(scenario.task_id, scenario.record_id)
+        task_record = resolve_task_record_id(self.cli, scenario.task_id)
+        new_record = self.cli.process_task.copy_record(scenario.task_id, task_record)
         return {
             "task_id": scenario.task_id,
-            "record_id": scenario.record_id,
             "name": scenario.name,
             "scen_id": new_record.scen_id,
             "scen_ver": new_record.scen_ver,
@@ -316,6 +336,8 @@ def main() -> None:
     tensorboard_log = str(config.get("tensorboard_log", "logs/tensorboard"))
     log_dir.mkdir(parents=True, exist_ok=True)
     model_dir.mkdir(parents=True, exist_ok=True)
+    monitor_csv = log_dir / "train_monitor.csv"
+    reward_csv = log_dir / "train_reward_components.csv"
 
     env_config = build_env_config(config)
     queue_size_per_endpoint = int(config.get("prepared_record_queue_size_per_endpoint", max(2, num_envs)))
@@ -352,7 +374,16 @@ def main() -> None:
 
     vec_cls = DummyVecEnv if num_envs == 1 else SubprocVecEnv
     vec_kwargs = {} if num_envs == 1 else {"start_method": "spawn"}
-    env = VecMonitor(vec_cls(env_fns, **vec_kwargs), filename=str(log_dir / "train_monitor.csv"))
+    raw_env = vec_cls(env_fns, **vec_kwargs)
+    resume_path = args.resume or config.get("resume_from")
+    resume_enabled = bool(resume_path)
+    env = VecRewardMonitor(
+        raw_env,
+        monitor_path=monitor_csv,
+        component_path=reward_csv,
+        component_keys=REWARD_COMPONENT_KEYS,
+        override_existing=not resume_enabled,
+    )
 
     eval_env = Monitor(
         OpenSimContinuousEnv(
@@ -382,31 +413,40 @@ def main() -> None:
         )
     )
 
-    model = SAC(
-        "MlpPolicy",
-        env,
-        learning_rate=float(config.get("learning_rate", 3e-4)),
-        buffer_size=int(config.get("buffer_size", 200_000)),
-        learning_starts=int(config.get("learning_starts", 5_000)),
-        batch_size=int(config.get("batch_size", 256)),
-        tau=float(config.get("tau", 0.005)),
-        gamma=float(config.get("gamma", 0.99)),
-        train_freq=tuple(config.get("train_freq", [1, "step"])),
-        gradient_steps=int(config.get("gradient_steps", 1)),
-        policy_kwargs={"net_arch": list(config.get("net_arch", [256, 256]))},
-        tensorboard_log=tensorboard_log,
-        seed=seed,
-        verbose=2,
-    )
+    if resume_enabled:
+        model = SAC.load(resume_path, env=env, tensorboard_log=tensorboard_log, seed=seed, verbose=2)
+        replay_buffer_path = str(Path(resume_path).with_name(Path(resume_path).stem.replace("opensim_sac_", "opensim_sac_replay_buffer_") + ".pkl"))
+        if Path(replay_buffer_path).exists():
+            model.load_replay_buffer(replay_buffer_path)
+            print(f"loaded replay buffer: {replay_buffer_path}")
+        print(f"resume training from: {resume_path}")
+    else:
+        model = SAC(
+            "MlpPolicy",
+            env,
+            learning_rate=float(config.get("learning_rate", 3e-4)),
+            buffer_size=int(config.get("buffer_size", 200_000)),
+            learning_starts=int(config.get("learning_starts", 5_000)),
+            batch_size=int(config.get("batch_size", 256)),
+            tau=float(config.get("tau", 0.005)),
+            gamma=float(config.get("gamma", 0.99)),
+            train_freq=tuple(config.get("train_freq", [1, "step"])),
+            gradient_steps=int(config.get("gradient_steps", 1)),
+            policy_kwargs={"net_arch": list(config.get("net_arch", [256, 256]))},
+            tensorboard_log=tensorboard_log,
+            seed=seed,
+            verbose=2,
+        )
 
     bc_init = config.get("bc_init") or {}
-    if bool(bc_init.get("enabled", False)):
+    if (not resume_enabled) and bool(bc_init.get("enabled", False)):
         maybe_load_bc_init(model, bc_init.get("checkpoint"))
 
     checkpoint_callback = CheckpointCallback(
         save_freq=int(config.get("checkpoint_freq", 10_000)),
         save_path=str(model_dir),
         name_prefix="opensim_sac",
+        save_replay_buffer=True,
     )
     eval_callback = EvalCallback(
         eval_env,
@@ -418,8 +458,13 @@ def main() -> None:
     )
 
     try:
-        model.learn(total_timesteps=total_timesteps, callback=[checkpoint_callback, eval_callback])
+        model.learn(
+            total_timesteps=total_timesteps,
+            callback=[checkpoint_callback, eval_callback],
+            reset_num_timesteps=not resume_enabled,
+        )
         model.save(str(model_dir / "final_model"))
+        model.save_replay_buffer(str(model_dir / "final_model_replay_buffer.pkl"))
     finally:
         env.close()
         eval_env.close()

@@ -20,13 +20,13 @@ from rule_config import DrivingConfig
 from rule_observation import parse_obstacles
 from rule_policy import ACTION_KEEP, ACTION_LEFT, ACTION_RIGHT, ACTION_NAMES, RuleBasedDrivingPolicy
 from rule_utils import clip, find_number_by_key, get_first_dict, normalize_angle, safe_float, to_plain
+from task_record_resolver import resolve_task_record_id
 
 ENDPOINT = os.getenv("QX_OPENSIM_ENDPOINT", "http://localhost:8290")
 # https://qianxing-api.risenlighten.com
 # http://localhost:8290
 TOKEN = os.getenv("QX_TOKEN", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOjQ1MCwib2lkIjowLCJuYW1lIjoieWlubmFuMDQxOCIsImlkZW50aXR5Ijoibm9ybWFsIiwicGVybWlzc2lvbnMiOltdLCJpc3MiOiJ1c2VyIiwic3ViIjoiTGFzVlNpbSIsImV4cCI6MTc4MjM4MDQ0MiwibmJmIjoxNzc5Nzg4NDQyLCJpYXQiOjE3Nzk3ODg0NDIsImp0aSI6IjQ1MCJ9.Un1BD2DOgAWZZx1M23gj9cVq1AlbVvRnhld1YjJYk4E")
 TASK_ID = int(os.getenv("QX_TASK_ID", "15762"))
-RECORD_ID = int(os.getenv("QX_RECORD_ID", "96898"))
 MAX_EPISODE_STEPS = int(os.getenv("QX_RULE_MAX_STEPS", "1000"))
 EPISODES = int(os.getenv("QX_RULE_EPISODES", "1"))
 STEP_SLEEP = float(os.getenv("QX_RULE_STEP_SLEEP", "0.0"))
@@ -67,7 +67,7 @@ def ensure_log_file(path):
                 "episode", "step", "action_id", "action_name", "lane_change_allowed", "lane_change_reason",
                 "target_lane", "speed_mps", "speed_kmh", "idm_acc", "lon_acc", "ste_wheel",
                 "front_gap", "front_ttc", "lane_offset", "forward_progress", "total_forward_progress",
-                "collision", "offroad", "done", "done_reason", "new_record_id", "sim_record_id",
+                "collision", "offroad", "done", "done_reason",
             ])
 
 
@@ -128,11 +128,10 @@ def check_opensim_endpoint(endpoint):
 
 
 class OpenSimPureRuleEnv:
-    def __init__(self, endpoint, token, task_id, record_id, max_episode_steps=1000):
+    def __init__(self, endpoint, token, task_id, max_episode_steps=1000):
         self.endpoint = endpoint
         self.token = token
         self.task_id = task_id
-        self.record_id = record_id
         self.max_episode_steps = max_episode_steps
 
         self.cli = Client(HttpConfig(endpoint=endpoint, token=token))
@@ -172,7 +171,8 @@ class OpenSimPureRuleEnv:
                 pass
             self.simulator = None
 
-        self.new_record = self.cli.process_task.copy_record(self.task_id, self.record_id)
+        source_record_id = resolve_task_record_id(self.cli, self.task_id)
+        self.new_record = self.cli.process_task.copy_record(self.task_id, source_record_id)
         self.simulator = self.cli.init_simulator_from_config(
             SimulatorConfig(
                 scen_id=self.new_record.scen_id,
@@ -462,6 +462,8 @@ class OpenSimPureRuleEnv:
             ego_x=ego_x,
             ego_y=ego_y,
         )
+        if left_ref is not None and right_ref is not None and left_ref["lane_ids"] == right_ref["lane_ids"]:
+            right_ref = None
         return {
             "current": None if current_ref is None else current_ref["points"],
             "left": None if left_ref is None else left_ref["points"],
@@ -1097,13 +1099,6 @@ class OpenSimPureRuleEnv:
                 pass
             self.simulator = None
 
-    def new_record_id(self):
-        return getattr(self.new_record, "new_record_id", None)
-
-    def sim_record_id(self):
-        return getattr(self.new_record, "sim_record_id", None)
-
-
 def run_pure_rule_simulation():
     if not TOKEN:
         raise RuntimeError("请先设置环境变量 QX_TOKEN")
@@ -1111,7 +1106,7 @@ def run_pure_rule_simulation():
     ensure_log_file(LOG_CSV)
 
     for ep in range(1, EPISODES + 1):
-        env = OpenSimPureRuleEnv(ENDPOINT, TOKEN, TASK_ID, RECORD_ID, MAX_EPISODE_STEPS)
+        env = OpenSimPureRuleEnv(ENDPOINT, TOKEN, TASK_ID, MAX_EPISODE_STEPS)
         try:
             _, info = env.reset()
             for step in range(1, MAX_EPISODE_STEPS + 1):
@@ -1131,7 +1126,7 @@ def run_pure_rule_simulation():
                     info.get("idm_acc"), info.get("lon_acc"), info.get("ste_wheel"), info.get("front_gap"),
                     info.get("front_ttc"), info.get("lane_offset"), info.get("forward_progress"),
                     info.get("total_forward_progress"), info.get("collision"), info.get("offroad"),
-                    done, info.get("done_reason"), env.new_record_id(), env.sim_record_id(),
+                    done, info.get("done_reason"),
                 ])
                 if done:
                     break

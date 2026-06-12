@@ -83,7 +83,6 @@ class OpenSimContinuousEnv(OpenSimPureRuleEnv, gym.Env):
             endpoint=self.config.endpoint,
             token=self.config.token,
             task_id=initial_scenario.task_id,
-            record_id=initial_scenario.record_id,
             max_episode_steps=self.config.max_episode_steps,
         )
 
@@ -106,7 +105,6 @@ class OpenSimContinuousEnv(OpenSimPureRuleEnv, gym.Env):
     def _select_scenario(self) -> ScenarioSpec:
         self.current_scenario = self.scenario_sampler.sample()
         self.task_id = self.current_scenario.task_id
-        self.record_id = self.current_scenario.record_id
         return self.current_scenario
 
     def _reset_action_history(self) -> None:
@@ -210,11 +208,9 @@ class OpenSimContinuousEnv(OpenSimPureRuleEnv, gym.Env):
 
         self.current_scenario = ScenarioSpec(
             task_id=int(prepared["task_id"]),
-            record_id=int(prepared["record_id"]),
             name=prepared.get("name"),
         )
         self.task_id = self.current_scenario.task_id
-        self.record_id = self.current_scenario.record_id
         self.new_record = SimpleNamespace(
             scen_id=prepared["scen_id"],
             scen_ver=prepared["scen_ver"],

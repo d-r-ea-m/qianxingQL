@@ -7,7 +7,7 @@ from pathlib import Path
 from opensim_continuous_env import ContinuousEnvConfig, OpenSimContinuousEnv
 from reward import RewardConfig
 from runtime_config import resolve_endpoint, resolve_token
-from scene_sampler import DEFAULT_SCENARIOS, load_endpoints, load_scene_config, parse_scenarios
+from scene_sampler import DEFAULT_SCENARIOS, load_endpoints, load_scene_config, parse_scenarios, scenario_label
 
 
 def _require_eval_deps():
@@ -81,11 +81,14 @@ def main() -> None:
                     "reward_total": float(info.get("reward_total", reward)),
                     "progress_reward": float(info.get("progress_reward", 0.0)),
                     "speed_reward": float(info.get("speed_reward", 0.0)),
+                    "center_reward": float(info.get("center_reward", 0.0)),
+                    "heading_reward": float(info.get("heading_reward", 0.0)),
                     "blocked_bonus": float(info.get("blocked_bonus", 0.0)),
                     "lane_penalty": float(info.get("lane_penalty", 0.0)),
                     "heading_penalty": float(info.get("heading_penalty", 0.0)),
                     "control_penalty": float(info.get("control_penalty", 0.0)),
                     "smooth_penalty": float(info.get("smooth_penalty", 0.0)),
+                    "stability_penalty": float(info.get("stability_penalty", 0.0)),
                     "safety_penalty": float(info.get("safety_penalty", 0.0)),
                     "terminal_reward": float(info.get("terminal_reward", 0.0)),
                     "raw_steer_action": float(info.get("raw_action", (0.0, 0.0))[0]),
@@ -112,7 +115,7 @@ def main() -> None:
             writer.writerows(rows)
     print(f"trace_csv: {output_csv}")
     print(f"steps: {len(rows)}")
-    print(f"scenario: {scenario.name or f'{scenario.task_id}_{scenario.record_id}'}")
+    print(f"scenario: {scenario_label(scenario)}")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -25,7 +26,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--train-config", default="configs/opensim_sac.yaml")
     parser.add_argument("--demo-output", default="data/demos/rule_demos_pipeline.npz")
     parser.add_argument("--bc-output", default="data/models/bc_policy_pipeline.pt")
-    parser.add_argument("--trace-output", default="logs/traces/pipeline_trace.csv")
+    parser.add_argument("--resume", default=None, help="从指定 checkpoint 续接训练")
+    parser.add_argument("--resume-latest", action="store_true", help="自动从最新 checkpoint 续接训练")
     parser.add_argument("--skip-demo", action="store_true")
     parser.add_argument("--skip-bc", action="store_true")
     parser.add_argument("--skip-train", action="store_true")
@@ -40,6 +42,20 @@ def run_command(command: Sequence[str], *, dry_run: bool) -> None:
     if dry_run:
         return
     subprocess.run(command, check=True)
+
+
+def find_latest_checkpoint(model_dir: str | Path) -> str | None:
+    root = Path(model_dir)
+    pattern = re.compile(r"opensim_sac_(\d+)_steps\.zip$")
+    best_match: tuple[int, Path] | None = None
+    for path in root.glob("opensim_sac_*_steps.zip"):
+        match = pattern.fullmatch(path.name)
+        if not match:
+            continue
+        step_count = int(match.group(1))
+        if best_match is None or step_count > best_match[0]:
+            best_match = (step_count, path)
+    return None if best_match is None else str(best_match[1])
 
 
 def create_smoke_dataset(path: str | Path) -> None:
@@ -60,7 +76,6 @@ def create_smoke_dataset(path: str | Path) -> None:
             "reward": reward,
             "done": done,
             "task_id": np.zeros((64,), dtype=np.int32),
-            "record_id": np.zeros((64,), dtype=np.int32),
             "episode_id": np.zeros((64,), dtype=np.int32),
             "step_id": np.arange(64, dtype=np.int32),
         },
@@ -76,10 +91,15 @@ def main() -> None:
 
     demo_output = str(root / args.demo_output)
     bc_output = str(root / args.bc_output)
-    trace_output = str(root / args.trace_output)
     train_config = str(root / args.train_config)
     scene_config = str(root / args.scene_config)
     eval_scene_config = str(root / args.eval_scene_config)
+    model_dir = root / "data/models/sac"
+    resume_path = args.resume
+    if args.resume_latest:
+        resume_path = find_latest_checkpoint(model_dir)
+        if resume_path is None:
+            raise FileNotFoundError(f"在 {model_dir} 下没有找到可续训的 opensim_sac_*_steps.zip")
 
     if smoke and not args.skip_demo:
         create_smoke_dataset(demo_output)
@@ -122,17 +142,17 @@ def main() -> None:
         )
 
     if not args.skip_train:
-        run_command(
-            [
-                args.python,
-                str(root / "train_opensim_sac.py"),
-                "--config",
-                train_config,
-                "--scene-config",
-                scene_config,
-            ],
-            dry_run=dry_run,
-        )
+        train_command = [
+            args.python,
+            str(root / "train_opensim_sac.py"),
+            "--config",
+            train_config,
+            "--scene-config",
+            scene_config,
+        ]
+        if resume_path:
+            train_command.extend(["--resume", resume_path])
+        run_command(train_command, dry_run=dry_run)
 
     if not args.skip_eval:
         run_command(
@@ -148,53 +168,16 @@ def main() -> None:
             ],
             dry_run=dry_run,
         )
-        run_command(
-            [
-                args.python,
-                str(root / "export_policy_trace.py"),
-                "--model",
-                str(root / "data/models/sac/final_model.zip"),
-                "--scene-config",
-                eval_scene_config,
-                "--scenario-index",
-                "0",
-                "--output-csv",
-                trace_output,
-            ],
-            dry_run=dry_run,
-        )
 
     if not args.skip_plot:
         run_command(
             [
                 args.python,
                 str(root / "plot_training_metrics.py"),
-                "--monitor-csv",
-                str(root / "logs/sac/train_monitor.csv"),
-                "--output-dir",
-                str(root / "logs/plots/training"),
-            ],
-            dry_run=dry_run,
-        )
-        run_command(
-            [
-                args.python,
-                str(root / "plot_episode_trace.py"),
-                "--trace-csv",
-                trace_output,
+                "--reward-csv",
+                str(root / "logs/sac/train_reward_components.csv"),
                 "--output",
-                str(root / "logs/plots/episode_trace.png"),
-            ],
-            dry_run=dry_run,
-        )
-        run_command(
-            [
-                args.python,
-                str(root / "plot_trajectory.py"),
-                "--trace-csv",
-                trace_output,
-                "--output",
-                str(root / "logs/plots/trajectory.png"),
+                str(root / "logs/plots/training/reward_components_by_episode.png"),
             ],
             dry_run=dry_run,
         )
@@ -202,4 +185,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

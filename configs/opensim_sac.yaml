@@ -38,6 +38,7 @@ gradient_steps: 1
 net_arch: [256, 256]
 checkpoint_freq: 10000
 eval_freq: 10000
+resume_from: null
 log_dir: logs/sac
 model_dir: data/models/sac
 tensorboard_log: logs/tensorboard

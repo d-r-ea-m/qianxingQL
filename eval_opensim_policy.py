@@ -8,7 +8,7 @@ from statistics import mean
 from opensim_continuous_env import ContinuousEnvConfig, OpenSimContinuousEnv
 from reward import RewardConfig
 from runtime_config import resolve_endpoint, resolve_token
-from scene_sampler import DEFAULT_SCENARIOS, load_endpoints, load_scene_config, parse_scenarios
+from scene_sampler import DEFAULT_SCENARIOS, load_endpoints, load_scene_config, parse_scenarios, scenario_label
 
 
 def _require_eval_deps():
@@ -81,9 +81,8 @@ def main() -> None:
                 offroad_count += int(bool(info.get("offroad", False)))
                 rows.append(
                     {
-                        "scenario_name": scenario.name or f"{scenario.task_id}_{scenario.record_id}",
+                        "scenario_name": scenario_label(scenario),
                         "task_id": scenario.task_id,
-                        "record_id": scenario.record_id,
                         "episode_idx": episode_idx,
                         "total_reward": total_reward,
                         "total_forward_progress": float(info.get("total_forward_progress", 0.0)),
@@ -101,7 +100,7 @@ def main() -> None:
     output_csv.parent.mkdir(parents=True, exist_ok=True)
     with output_csv.open("w", newline="", encoding="utf-8") as file_obj:
         writer = csv.DictWriter(file_obj, fieldnames=list(rows[0].keys()) if rows else [
-            "scenario_name", "task_id", "record_id", "episode_idx", "total_reward",
+            "scenario_name", "task_id", "episode_idx", "total_reward",
             "total_forward_progress", "speed", "collision", "offroad", "done_reason",
         ])
         writer.writeheader()
